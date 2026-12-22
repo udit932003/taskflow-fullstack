@@ -1,0 +1,32 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BriefcaseBusiness, Plus, Search, MapPin, CalendarDays, ExternalLink, Trash2, X } from 'lucide-react';
+
+type Stage = 'WISHLIST' | 'APPLIED' | 'INTERVIEW' | 'OFFER' | 'REJECTED';
+type Job = { id:number; company:string; role:string; location:string|null; jobUrl:string|null; stage:Stage; appliedAt:string; notes:string|null };
+const API = import.meta.env.VITE_API_URL ?? 'http://localhost:5001/api';
+const stages:Stage[] = ['WISHLIST','APPLIED','INTERVIEW','OFFER','REJECTED'];
+export default function App() {
+  const [jobs,setJobs]=useState<Job[]>([]), [q,setQ]=useState(''), [filter,setFilter]=useState('ALL'), [error,setError]=useState('');
+  const [company,setCompany]=useState(''),[role,setRole]=useState(''),[location,setLocation]=useState(''),[jobUrl,setJobUrl]=useState(''),[stage,setStage]=useState<Stage>('APPLIED'),[notes,setNotes]=useState('');
+  async function load(){try{const r=await fetch(API+'/applications');if(!r.ok)throw Error('API request failed. Start the backend first.');setJobs(await r.json());}catch(e){setError(e instanceof Error?e.message:'Unable to load applications');}}
+  useEffect(()=>{void load();},[]);
+  const filtered=useMemo(()=>jobs.filter(j=>(filter==='ALL'||j.stage===filter)&&[j.company,j.role,j.location??''].join(' ').toLowerCase().includes(q.toLowerCase())),[jobs,filter,q]);
+  async function add(e:React.FormEvent){e.preventDefault();setError('');try{const r=await fetch(API+'/applications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,role,location,jobUrl,stage,notes})});if(!r.ok)throw Error((await r.json()).message||'Could not save');setCompany('');setRole('');setLocation('');setJobUrl('');setStage('APPLIED');setNotes('');await load();}catch(e){setError(e instanceof Error?e.message:'Save failed');}}
+  async function change(j:Job,s:Stage){try{const r=await fetch(API+'/applications/'+j.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage:s})});if(!r.ok)throw Error('Update failed');await load();}catch(e){setError(e instanceof Error?e.message:'Update failed');}}
+  async function remove(id:number){if(!confirm('Delete this application?'))return;try{const r=await fetch(API+'/applications/'+id,{method:'DELETE'});if(!r.ok)throw Error('Delete failed');await load();}catch(e){setError(e instanceof Error?e.message:'Delete failed');}}
+  const count=(s:Stage)=>jobs.filter(j=>j.stage===s).length;
+  return <main className="wrap">
+    <header><div className="logo"><span><BriefcaseBusiness size={20}/></span>careertrack</div><small>JOB SEARCH WORKSPACE</small></header>
+    <section className="intro"><div><p className="kicker">YOUR NEXT CHAPTER STARTS HERE</p><h1>Make your next<br/><i>move count.</i></h1><p className="muted">Keep every application organised. Stay ready for the opportunity.</p></div><div className="orb"><BriefcaseBusiness size={66}/></div></section>
+    <section className="metrics"><div><small>Applications</small><b>{jobs.length}</b></div><div><small>Interviews</small><b>{count('INTERVIEW')}</b></div><div><small>Offers</small><b>{count('OFFER')}</b></div><div><small>Rejected</small><b>{count('REJECTED')}</b></div></section>
+    <section className="columns"><aside className="panel"><div className="panel-title"><div><p className="kicker">ADD AN OPPORTUNITY</p><h2>New application</h2></div><Plus/></div>
+      <form onSubmit={add}><label>Company *</label><input required value={company} onChange={e=>setCompany(e.target.value)} placeholder="Company name"/><label>Job title *</label><input required value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. React Developer"/><label>Location</label><input value={location} onChange={e=>setLocation(e.target.value)} placeholder="Gurugram / Remote"/><label>Job link</label><input type="url" value={jobUrl} onChange={e=>setJobUrl(e.target.value)} placeholder="https://..."/><label>Current stage</label><select value={stage} onChange={e=>setStage(e.target.value as Stage)}>{stages.map(s=><option key={s} value={s}>{s.replace('_',' ')}</option>)}</select><label>Notes</label><textarea rows={3} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Recruiter name, follow-up date..."/><button className="add">Save application <Plus size={16}/></button></form>
+    </aside><section className="panel board"><div className="panel-title"><div><p className="kicker">APPLICATION PIPELINE</p><h2>Your opportunities <span>{filtered.length}</span></h2></div></div>
+      <div className="search"><Search size={17}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search company or role..."/></div>
+      <nav>{['ALL',...stages].map(s=><button className={filter===s?'selected':''} onClick={()=>setFilter(s)} key={s}>{s==='ALL'?'All':s.replace('_',' ')}</button>)}</nav>
+      {error&&<div className="error">{error}<button onClick={()=>setError('')}><X size={14}/></button></div>}
+      <div className="cards">{filtered.map(j=><article className="job" key={j.id}><div className="jobtop"><div className="companymark">{j.company.slice(0,1).toUpperCase()}</div><div className="jobname"><h3>{j.role}</h3><p>{j.company}</p></div><button className="delete" onClick={()=>remove(j.id)} title="Delete"><Trash2 size={16}/></button></div><div className="details">{j.location&&<span><MapPin size={13}/>{j.location}</span>}<span><CalendarDays size={13}/>{new Date(j.appliedAt).toLocaleDateString()}</span>{j.jobUrl&&<a href={j.jobUrl} target="_blank" rel="noreferrer">Job post <ExternalLink size={12}/></a>}</div>{j.notes&&<p className="notes">{j.notes}</p>}<div className="stagebar"><span className={'pill '+j.stage.toLowerCase()}>{j.stage.replace('_',' ')}</span><select aria-label="Update stage" value={j.stage} onChange={e=>change(j,e.target.value as Stage)}>{stages.map(s=><option key={s} value={s}>{s.replace('_',' ')}</option>)}</select></div></article>)}
+      {!filtered.length&&<div className="empty"><BriefcaseBusiness size={30}/><b>No applications yet</b><span>Add your first opportunity to get started.</span></div>}</div>
+    </section></section><footer>CareerTrack · Built with React, TypeScript, Node.js & MySQL <span>Portfolio project</span></footer>
+  </main>;
+}
