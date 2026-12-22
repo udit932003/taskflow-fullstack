@@ -1,0 +1,28 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+enum Stage {
+  WISHLIST
+  APPLIED
+  INTERVIEW
+  OFFER
+  REJECTED
+}
+model Application {
+  id          Int      @id @default(autoincrement())
+  company     String
+  role        String
+  location    String?
+  jobUrl      String?  @db.VarChar(2048)
+  stage       Stage    @default(APPLIED)
+  appliedAt   DateTime @default(now())
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([stage])
+  @@index([company])
+}
