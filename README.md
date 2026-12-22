@@ -55,3 +55,30 @@ React, TypeScript, Vite, Node.js, Express, MySQL, Prisma, Zod.
 
 ## Notes
 This is a learning/portfolio starter. Add authentication, automated tests, Docker and CI before using it as a production service.
+
+
+---
+
+## Additional Full-Stack Portfolio Projects
+
+This repository also contains two independent learning projects under \`projects/\`:
+
+### 1. CareerTrack — Job Application Tracker
+- React + TypeScript frontend
+- Node.js + Express REST API
+- MySQL + Prisma data model
+- Track company, role, location, job link, notes and application stage
+- Search and filter applications
+
+**Folder:** \`projects/job-application-tracker/\`
+
+### 2. PocketLedger — Expense Tracker
+- React + TypeScript frontend
+- Node.js + Express REST API
+- MySQL + Prisma data model
+- Record income and expenses with categories
+- Summary totals, transaction search and filters
+
+**Folder:** \`projects/expense-tracker/\`
+
+Each project has its own README and setup instructions. These are portfolio starters; run and test them locally before presenting them as production-ready.
